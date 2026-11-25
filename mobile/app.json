@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "FoodSaver",
+    "slug": "foodsaver",
+    "scheme": "foodsaver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#248B45"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "backgroundColor": "#248B45"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

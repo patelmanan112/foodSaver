@@ -14,7 +14,8 @@ import { COLORS } from '../constants/theme';
 const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
-  const { isAuthenticated, role, isLoading } = useContext(AuthContext);
+  const { isAuthenticated, user, role: contextRole, isLoading } = useContext(AuthContext);
+  const activeRole = contextRole || user?.role;
 
   if (isLoading) {
     return (
@@ -30,13 +31,13 @@ export default function AppNavigator() {
         {!isAuthenticated ? (
           // Unauthenticated Flow (Welcome, RoleSelect, Login, Register)
           <Stack.Screen name="Auth" component={AuthNavigator} />
-        ) : role === 'restaurant' ? (
+        ) : activeRole === 'restaurant' ? (
           // Authenticated Restaurant Flow (Tabs: Dashboard, Donate, Listings, Profile)
           <Stack.Screen name="RestaurantApp" component={RestaurantNavigator} />
-        ) : role === 'ngo' ? (
+        ) : activeRole === 'ngo' ? (
           // Authenticated NGO Flow (Tabs: Home, Discover, My Claims, Profile)
           <Stack.Screen name="NgoApp" component={NgoNavigator} />
-        ) : role === 'admin' ? (
+        ) : activeRole === 'admin' ? (
           // Authenticated Admin Flow (Tabs: Dashboard, Kitchens, NGOs, Users, Logs)
           <Stack.Screen name="AdminApp" component={AdminNavigator} />
         ) : (

@@ -19,8 +19,9 @@ export const AuthProvider = ({ children }) => {
         const storedProfile = await AsyncStorage.getItem('@foodsaver_profile');
 
         if (storedToken && storedUser) {
+          const parsedUser = JSON.parse(storedUser);
           setToken(storedToken);
-          setUser(JSON.parse(storedUser));
+          setUser(parsedUser);
           if (storedProfile) {
             setProfile(JSON.parse(storedProfile));
           }
@@ -64,7 +65,11 @@ export const AuthProvider = ({ children }) => {
       const receivedUser = dataSection.user || payload.user;
       const receivedProfile = dataSection.profile || payload.profile;
 
-      // Update state
+      if (!receivedToken || !receivedUser) {
+        throw new Error('Invalid response from server. Missing token or user.');
+      }
+
+      // Update state immediately
       setToken(receivedToken);
       setUser(receivedUser);
       setProfile(receivedProfile);
@@ -97,6 +102,10 @@ export const AuthProvider = ({ children }) => {
       const receivedToken = payload.token || res.token;
       const receivedUser = dataSection.user || payload.user;
       const receivedProfile = dataSection.profile || payload.profile;
+
+      if (!receivedToken || !receivedUser) {
+        throw new Error('Registration failed to return user session.');
+      }
 
       setToken(receivedToken);
       setUser(receivedUser);
@@ -149,6 +158,7 @@ export const AuthProvider = ({ children }) => {
         user,
         profile,
         token,
+        role: user?.role, // Expose role directly for navigators
         isLoading,
         isAuthenticated: !!token && !!user,
         login,

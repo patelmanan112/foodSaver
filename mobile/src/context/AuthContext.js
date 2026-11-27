@@ -28,12 +28,13 @@ export const AuthProvider = ({ children }) => {
           // Silently refresh profile data from backend
           try {
             const res = await api.get('/auth/me');
-            if (res.data) {
-              setUser(res.data.user);
-              setProfile(res.data.profile);
-              await AsyncStorage.setItem('@foodsaver_user', JSON.stringify(res.data.user));
-              if (res.data.profile) {
-                await AsyncStorage.setItem('@foodsaver_profile', JSON.stringify(res.data.profile));
+            const dataObj = res.data?.data || res.data || res;
+            if (dataObj.user) {
+              setUser(dataObj.user);
+              if (dataObj.profile) setProfile(dataObj.profile);
+              await AsyncStorage.setItem('@foodsaver_user', JSON.stringify(dataObj.user));
+              if (dataObj.profile) {
+                await AsyncStorage.setItem('@foodsaver_profile', JSON.stringify(dataObj.profile));
               }
             }
           } catch (fetchErr) {
@@ -56,10 +57,12 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       const res = await api.post('/auth/login', { email, password });
+      const payload = res.data || res;
+      const dataSection = payload.data || payload;
 
-      const receivedToken = res.token;
-      const receivedUser = res.data.user;
-      const receivedProfile = res.data.profile;
+      const receivedToken = payload.token || res.token;
+      const receivedUser = dataSection.user || payload.user;
+      const receivedProfile = dataSection.profile || payload.profile;
 
       // Update state
       setToken(receivedToken);
@@ -88,10 +91,12 @@ export const AuthProvider = ({ children }) => {
   const register = async (registrationData) => {
     try {
       const res = await api.post('/auth/register', registrationData);
+      const payload = res.data || res;
+      const dataSection = payload.data || payload;
 
-      const receivedToken = res.token;
-      const receivedUser = res.data.user;
-      const receivedProfile = res.data.profile;
+      const receivedToken = payload.token || res.token;
+      const receivedUser = dataSection.user || payload.user;
+      const receivedProfile = dataSection.profile || payload.profile;
 
       setToken(receivedToken);
       setUser(receivedUser);
@@ -113,19 +118,29 @@ export const AuthProvider = ({ children }) => {
   };
 
   /**
-   * Log out and clear stored session
+   * Log out currently authenticated session
    */
   const logout = async () => {
     try {
-      await AsyncStorage.removeItem('@foodsaver_token');
-      await AsyncStorage.removeItem('@foodsaver_user');
-      await AsyncStorage.removeItem('@foodsaver_profile');
+      await AsyncStorage.multiRemove([
+        '@foodsaver_token',
+        '@foodsaver_user',
+        '@foodsaver_profile',
+      ]);
       setToken(null);
       setUser(null);
       setProfile(null);
     } catch (error) {
-      console.warn('Error clearing storage on logout:', error);
+      console.warn('Error during logout:', error);
     }
+  };
+
+  /**
+   * Update active user profile
+   */
+  const updateLocalProfile = async (updatedProfile) => {
+    setProfile(updatedProfile);
+    await AsyncStorage.setItem('@foodsaver_profile', JSON.stringify(updatedProfile));
   };
 
   return (
@@ -134,12 +149,12 @@ export const AuthProvider = ({ children }) => {
         user,
         profile,
         token,
-        role: user?.role || null,
         isLoading,
-        isAuthenticated: !!token,
+        isAuthenticated: !!token && !!user,
         login,
         register,
         logout,
+        updateLocalProfile,
       }}
     >
       {children}

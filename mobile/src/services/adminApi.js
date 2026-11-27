@@ -19,7 +19,7 @@ export const adminApi = {
     return api.get(endpoint);
   },
 
-  // Approve or reject restaurant
+  // Approve or reject restaurant.
   verifyRestaurant: async (id, action, rejectionReason = '') => {
     return api.put(`/admin/restaurants/${id}/verify`, { action, rejectionReason });
   },

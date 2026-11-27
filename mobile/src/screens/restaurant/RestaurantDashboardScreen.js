@@ -43,12 +43,19 @@ export default function RestaurantDashboardScreen({ navigation }) {
         foodApi.getMyListings(),
       ]);
 
-      if (statsRes.status === 'fulfilled' && statsRes.value?.data?.data) {
-        setStats(statsRes.value.data.data);
+      if (statsRes.status === 'fulfilled') {
+        const statsData = statsRes.value?.data?.data || statsRes.value?.data || statsRes.value;
+        if (statsData) setStats(statsData);
       }
 
-      if (listingsRes.status === 'fulfilled' && listingsRes.value?.data?.data?.listings) {
-        setRecentListings(listingsRes.value.data.data.listings.slice(0, 3));
+      if (listingsRes.status === 'fulfilled') {
+        const listingsPayload =
+          listingsRes.value?.data?.data?.listings ||
+          listingsRes.value?.data?.listings ||
+          listingsRes.value?.listings;
+        if (Array.isArray(listingsPayload)) {
+          setRecentListings(listingsPayload.slice(0, 3));
+        }
       }
     } catch (error) {
       console.error('Dashboard Load Error:', error);

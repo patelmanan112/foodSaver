@@ -26,12 +26,13 @@ const STATUS_FILTERS = [
   { id: 'expired', label: 'Expired' },
 ];
 
-export default function MyListingsScreen({ navigation }) {
+export default function MyListingsScreen({ route, navigation }) {
   const [selectedStatus, setSelectedStatus] = useState('');
   const [listings, setListings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [cancellingId, setCancellingId] = useState(null);
+  const [newlyAddedBanner, setNewlyAddedBanner] = useState(route.params?.newlyAdded || false);
 
   // Verification modal state
   const [verifyModalVisible, setVerifyModalVisible] = useState(false);
@@ -61,7 +62,10 @@ export default function MyListingsScreen({ navigation }) {
   useFocusEffect(
     useCallback(() => {
       fetchListings(true);
-    }, [fetchListings])
+      if (route.params?.newlyAdded) {
+        setNewlyAddedBanner(true);
+      }
+    }, [fetchListings, route.params?.newlyAdded])
   );
 
   const onRefresh = () => {
@@ -133,12 +137,39 @@ export default function MyListingsScreen({ navigation }) {
     }
   };
 
+  const rightActions = (
+    <TouchableOpacity
+      style={styles.refreshBtn}
+      onPress={() => fetchListings(true)}
+      activeOpacity={0.8}
+    >
+      <MaterialCommunityIcons name="refresh" size={20} color={COLORS.primary} />
+    </TouchableOpacity>
+  );
+
   return (
     <ScreenLayout
       title="My Surplus Listings"
       subtitle={`${listings.length} total food donation${listings.length === 1 ? '' : 's'}`}
       scrollable={false}
+      rightActions={rightActions}
     >
+      {/* Newly Added Celebration Banner */}
+      {newlyAddedBanner && (
+        <View style={styles.newlyAddedBanner}>
+          <MaterialCommunityIcons name="check-circle" size={20} color={COLORS.success} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.newlyAddedBannerTitle}>Food Donation Published!</Text>
+            <Text style={styles.newlyAddedBannerText}>
+              Your surplus food is now live and claimable by nearby verified NGOs.
+            </Text>
+          </View>
+          <TouchableOpacity onPress={() => setNewlyAddedBanner(false)} style={{ padding: 4 }}>
+            <MaterialCommunityIcons name="close" size={16} color={COLORS.textSecondary} />
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* Status Filter Horizontal Ribbon */}
       <View style={styles.filterRibbon}>
         {STATUS_FILTERS.map((filter) => {
@@ -168,6 +199,7 @@ export default function MyListingsScreen({ navigation }) {
         <FlatList
           data={listings}
           keyExtractor={(item) => item._id}
+          style={{ flex: 1 }}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshing={isRefreshing}
@@ -204,20 +236,21 @@ export default function MyListingsScreen({ navigation }) {
                       onPress={() => handleOpenVerifyModal(item)}
                       activeOpacity={0.85}
                     >
-                      <MaterialCommunityIcons name="qrcode-scan" size={16} color="#FFFFFF" />
-                      <Text style={styles.verifyPickupBtnText}>Verify Pickup</Text>
+                      <MaterialCommunityIcons name="shield-check" size={15} color="#FFFFFF" />
+                      <Text style={styles.verifyPickupBtnText}>Verify NGO Pickup</Text>
                     </TouchableOpacity>
                   ) : item.status === 'available' ? (
                     <TouchableOpacity
                       style={styles.withdrawBtn}
                       onPress={() => handleDeleteListing(item._id)}
                       disabled={isDeleting}
+                      activeOpacity={0.8}
                     >
                       {isDeleting ? (
                         <ActivityIndicator size="small" color={COLORS.danger} />
                       ) : (
                         <>
-                          <MaterialCommunityIcons name="trash-can-outline" size={15} color={COLORS.danger} />
+                          <MaterialCommunityIcons name="close-circle-outline" size={14} color={COLORS.danger} />
                           <Text style={styles.withdrawBtnText}>Withdraw</Text>
                         </>
                       )}
@@ -230,23 +263,23 @@ export default function MyListingsScreen({ navigation }) {
         />
       )}
 
-      {/* Pickup Verification PIN Modal */}
+      {/* 6-Digit PIN Verification Modal */}
       <PickupVerificationModal
         visible={verifyModalVisible}
         listing={selectedListing}
         inputCode={inputCode}
         setInputCode={setInputCode}
         isVerifying={isVerifying}
-        onConfirm={handleConfirmVerify}
         onClose={() => setVerifyModalVisible(false)}
+        onConfirm={handleConfirmVerify}
       />
 
-      {/* Handshake Success Celebration Modal */}
+      {/* Celebration Modal on Successful Handshake */}
       <SuccessModal
         visible={successModalVisible}
         title="Pickup Verified! 🎉"
         message={successMessage}
-        buttonText="Done"
+        buttonText="Back to Listings"
         onClose={() => setSuccessModalVisible(false)}
       />
     </ScreenLayout>
@@ -254,6 +287,36 @@ export default function MyListingsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  refreshBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: SIZES.radiusFull,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  newlyAddedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5E9',
+    padding: 12,
+    marginHorizontal: 16,
+    marginTop: 12,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 1,
+    borderColor: '#A5D6A7',
+    gap: 10,
+  },
+  newlyAddedBannerTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.primaryDark,
+  },
+  newlyAddedBannerText: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 1,
+  },
   filterRibbon: {
     flexDirection: 'row',
     paddingHorizontal: 16,
@@ -286,7 +349,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 90, // Generous padding so items don't hide under bottom tab bar
   },
   loaderCenter: {
     flex: 1,

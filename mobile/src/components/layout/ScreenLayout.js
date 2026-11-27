@@ -109,21 +109,23 @@ export default function ScreenLayout({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    height: '100%',
     backgroundColor: Platform.OS === 'web' ? '#EDF3EC' : COLORS.background,
   },
   webShellContainer: {
     flex: 1,
+    height: '100%',
     width: '100%',
     maxWidth: Platform.OS === 'web' ? 580 : undefined,
     alignSelf: 'center',
     backgroundColor: COLORS.background,
+    overflow: 'hidden',
     ...Platform.select({
       web: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.08,
         shadowRadius: 16,
-        minHeight: '100vh',
       },
     }),
   },
@@ -186,7 +188,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 90, // Generous padding so submit button never clips under bottom tabs
   },
   staticContent: {
     flex: 1,

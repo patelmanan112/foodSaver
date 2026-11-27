@@ -43,12 +43,19 @@ export default function NgoDashboardScreen({ navigation }) {
         ngoApi.getMyClaims('reserved'),
       ]);
 
-      if (statsRes.status === 'fulfilled' && statsRes.value?.data?.data) {
-        setStats(statsRes.value.data.data);
+      if (statsRes.status === 'fulfilled') {
+        const statsData = statsRes.value?.data?.data || statsRes.value?.data || statsRes.value;
+        if (statsData) setStats(statsData);
       }
 
-      if (claimsRes.status === 'fulfilled' && claimsRes.value?.data?.data?.claims) {
-        setActiveClaims(claimsRes.value.data.data.claims.slice(0, 3));
+      if (claimsRes.status === 'fulfilled') {
+        const claimsData =
+          claimsRes.value?.data?.data?.claims ||
+          claimsRes.value?.data?.claims ||
+          claimsRes.value?.claims;
+        if (Array.isArray(claimsData)) {
+          setActiveClaims(claimsData.slice(0, 3));
+        }
       }
     } catch (error) {
       console.error('NGO Dashboard Load Error:', error);

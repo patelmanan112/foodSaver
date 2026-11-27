@@ -7,7 +7,7 @@ import Constants from 'expo-constants';
  * Configure API Base URL depending on environment:
  * - Web: http://localhost:5000/api
  * - Android Emulator: http://10.0.2.2:5000/api
- * - Physical Phone via Expo Go: Automatically detects your computer's IP (e.g. 192.168.1.132:5000)
+ * - Physical Phone via Expo Go: Automatically detects your computer's IP (e.g. 192.168.1.92:5000)
  */
 const getBaseUrl = () => {
   if (Platform.OS === 'web') {
@@ -61,9 +61,9 @@ api.interceptors.request.use(
   }
 );
 
-// Response Interceptor: Formats API errors and intercepts expired sessions
+// Response Interceptor: Returns standard Axios response so `response.data` and `response.status` are consistently available
 api.interceptors.response.use(
-  (response) => response.data,
+  (response) => response,
   async (error) => {
     let customError = {
       message: 'Network connection error. Please ensure the backend is running.',
@@ -71,20 +71,17 @@ api.interceptors.response.use(
     };
 
     if (error.response) {
-      // Backend returned an error response
       customError = {
         message: error.response.data?.message || 'An unexpected error occurred.',
         status: error.response.data?.status || 'fail',
         statusCode: error.response.status,
       };
 
-      // Handle token expiration or unauthorized access
       if (error.response.status === 401) {
         console.warn('Session expired or unauthorized token detected.');
       }
     } else if (error.request) {
-      // Request made but no response received
-      customError.message = `Cannot reach FoodSaver server at ${API_URL}. Verify backend is started and phone is on the same network.`;
+      customError.message = `Cannot reach FoodSaver server at ${API_URL}. Verify backend is started.`;
     }
 
     return Promise.reject(customError);

@@ -7,16 +7,21 @@ export default function SuccessModal({
   visible,
   title = 'Success!',
   message,
-  buttonText = 'Continue',
+  buttonText,
+  actionLabel,
   onClose,
+  onAction,
   icon = 'check-circle',
 }) {
+  const label = buttonText || actionLabel || 'Continue';
+  const handlePress = onAction || onClose;
+
   return (
     <Modal
       visible={visible}
       transparent={true}
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={handlePress}
     >
       <View style={styles.modalOverlay}>
         <View style={styles.successModalCard}>
@@ -28,10 +33,10 @@ export default function SuccessModal({
 
           <TouchableOpacity
             style={styles.successBtn}
-            onPress={onClose}
+            onPress={handlePress}
             activeOpacity={0.85}
           >
-            <Text style={styles.successBtnText}>{buttonText}</Text>
+            <Text style={styles.successBtnText}>{label}</Text>
             <MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
@@ -43,10 +48,11 @@ export default function SuccessModal({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
+    zIndex: 9999,
   },
   successModalCard: {
     backgroundColor: COLORS.surface,
@@ -57,9 +63,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    elevation: 8,
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 10,
   },
   successIconCircle: {
     width: 72,

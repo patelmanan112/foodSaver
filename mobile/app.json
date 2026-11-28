@@ -7,11 +7,6 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#248B45"
-    },
     "ios": {
       "supportsTablet": true
     },
@@ -31,6 +26,16 @@
       "eas": {
         "projectId": "c2b9981e-8d21-460f-8e7f-712295c6374a"
       }
-    }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#248B45"
+        }
+      ]
+    ]
   }
 }

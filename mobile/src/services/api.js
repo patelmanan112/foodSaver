@@ -3,13 +3,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
+const PROD_API_URL = 'https://foodsaver-i6db.onrender.com/api';
+
 /**
  * Configure API Base URL depending on environment:
- * - Web: http://localhost:5000/api
- * - Android Emulator: http://10.0.2.2:5000/api
- * - Physical Phone via Expo Go: Automatically detects your computer's IP (e.g. 192.168.1.92:5000)
+ * - Standalone APK / Production: https://foodsaver-i6db.onrender.com/api
+ * - Web Development: http://localhost:5000/api
+ * - Mobile Dev via Expo Go: Detects local IP, otherwise uses Production URL
  */
 const getBaseUrl = () => {
+  // Always point to live production server in release/standalone APK
+  if (!__DEV__) {
+    return PROD_API_URL;
+  }
+
   if (Platform.OS === 'web') {
     return 'http://localhost:5000/api';
   }
@@ -23,12 +30,8 @@ const getBaseUrl = () => {
     }
   }
 
-  // Fallback for Android emulator vs physical phone on local Wi-Fi
-  if (Platform.OS === 'android') {
-    return 'http://192.168.1.92:5000/api';
-  }
-
-  return 'http://192.168.1.92:5000/api';
+  // Live fallback for standalone testing and devices
+  return PROD_API_URL;
 };
 
 export const API_URL = getBaseUrl();
@@ -68,6 +71,7 @@ api.interceptors.response.use(
     let customError = {
       message: 'Network connection error. Please ensure the backend is running.',
       status: 'error',
+      response: error.response,
     };
 
     if (error.response) {
@@ -75,6 +79,8 @@ api.interceptors.response.use(
         message: error.response.data?.message || 'An unexpected error occurred.',
         status: error.response.data?.status || 'fail',
         statusCode: error.response.status,
+        response: error.response,
+        data: error.response.data,
       };
 
       if (error.response.status === 401) {

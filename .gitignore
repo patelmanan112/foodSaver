@@ -13,6 +13,8 @@ package-lock.json.bak
 .expo/
 dist/
 web-build/
+mobile/android/
+*.keystore
 
 # IDE / System
 .DS_Store

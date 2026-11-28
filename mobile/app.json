@@ -14,6 +14,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.foodsaver.app",
       "backgroundColor": "#248B45"
     },
     "web": {

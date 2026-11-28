@@ -7,10 +7,12 @@ import {
   Share,
   TouchableOpacity,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SIZES } from '../../constants/theme';
 import ScreenLayout from '../../components/layout/ScreenLayout';
 import analyticsApi from '../../services/analyticsApi';
+import { hapticSuccess, hapticImpact } from '../../utils/haptics';
 
 export default function ImpactAnalyticsScreen({ navigation }) {
   const [orgData, setOrgData] = useState(null);
@@ -44,12 +46,14 @@ export default function ImpactAnalyticsScreen({ navigation }) {
 
   const handleShareCertificate = async () => {
     if (!orgData) return;
-    const certText = `🌱 FoodSaver Environmental Impact Certificate 🌱\nOrganization: ${orgData.organizationName}\nMeals Rescued: ${orgData.impact?.mealsCount || 0} meals\nCO2e Prevented: ${orgData.impact?.co2DivertedKg || 0} kg\nWater Conserved: ${orgData.impact?.waterConservedLiters || 0} Liters\nVerified via FoodSaver Platform: Save Food. Feed People. Reduce Waste.`;
+    hapticImpact('light');
+    const certText = `🌱 FoodSaver Environmental Impact Certificate 🌱\n\nOrganization: ${orgData.organizationName}\nMeals Rescued: ${orgData.impact?.mealsCount || 0} meals\nCO2e Prevented: ${orgData.impact?.co2DivertedKg || 0} kg\nWater Conserved: ${orgData.impact?.waterConservedLiters || 0} Liters\nUN SDG 12.3 Target: Halve per capita food waste\n\nVerified via FoodSaver Platform: Save Food. Feed People. Reduce Waste.`;
     try {
       await Share.share({
         message: certText,
         title: 'FoodSaver Impact Certificate',
       });
+      hapticSuccess();
     } catch (err) {
       console.warn('Share error:', err);
     }
@@ -82,8 +86,13 @@ export default function ImpactAnalyticsScreen({ navigation }) {
         </View>
       ) : (
         <>
-          {/* Hero Impact Card */}
-          <View style={styles.heroCard}>
+          {/* Hero Impact Card with Linear Gradient */}
+          <LinearGradient
+            colors={['#1B5E20', '#2E7D32', '#388E3C']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroCard}
+          >
             <View style={styles.heroHeader}>
               <MaterialCommunityIcons name="earth" size={28} color="#FFFFFF" />
               <View style={{ flex: 1 }}>
@@ -118,7 +127,7 @@ export default function ImpactAnalyticsScreen({ navigation }) {
                 <Text style={styles.heroMetricLabel}>Water Conserved</Text>
               </View>
             </View>
-          </View>
+          </LinearGradient>
 
           {/* Environmental Equivalents Section */}
           <Text style={styles.sectionTitle}>Real-World Equivalents</Text>

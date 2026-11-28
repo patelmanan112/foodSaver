@@ -9,11 +9,14 @@ import {
   Image,
   Linking,
   Platform,
+  Alert,
 } from 'react-native';
+import * as Location from 'expo-location';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SIZES } from '../../constants/theme';
 import ScreenLayout from '../../components/layout/ScreenLayout';
 import ngoApi from '../../services/ngoApi';
+import { hapticSuccess, hapticImpact } from '../../utils/haptics';
 
 const RADIUS_OPTIONS = [5, 10, 25, 50];
 const CATEGORY_OPTIONS = [
@@ -31,15 +34,63 @@ export default function FoodMapScreen({ navigation }) {
   const [isLoading, setIsLoading] = useState(true);
   const [zoomLevel, setZoomLevel] = useState(1);
 
-  // Default coordinate center (Delhi metropolitan area)
-  const defaultCoords = { latitude: 28.6139, longitude: 77.2090 };
+  // Live Location & Coordinates
+  const [coords, setCoords] = useState({ latitude: 28.6139, longitude: 77.2090 });
+  const [locationName, setLocationName] = useState('New Delhi');
+  const [isUsingGps, setIsUsingGps] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+
+  const handleLocateMe = async () => {
+    try {
+      hapticImpact('light');
+      setIsLocating(true);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        const msg = 'Location permission is required to detect surplus food near your real position.';
+        if (Platform.OS === 'web') alert(msg);
+        else Alert.alert('Location Permission Required', msg);
+        setIsLocating(false);
+        return;
+      }
+
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      const userLat = location.coords.latitude;
+      const userLng = location.coords.longitude;
+      setCoords({ latitude: userLat, longitude: userLng });
+      setIsUsingGps(true);
+
+      try {
+        const reverse = await Location.reverseGeocodeAsync({
+          latitude: userLat,
+          longitude: userLng,
+        });
+        if (reverse && reverse.length > 0) {
+          const place = reverse[0];
+          setLocationName(place.city || place.subregion || place.name || 'My Location');
+        } else {
+          setLocationName('GPS Location');
+        }
+      } catch (e) {
+        setLocationName('GPS Location');
+      }
+
+      hapticSuccess();
+    } catch (error) {
+      console.warn('GPS location error:', error);
+    } finally {
+      setIsLocating(false);
+    }
+  };
 
   const fetchPins = useCallback(async () => {
     setIsLoading(true);
     try {
       const response = await ngoApi.getMapPins({
-        latitude: defaultCoords.latitude,
-        longitude: defaultCoords.longitude,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
         radiusKm: selectedRadius,
         category: selectedCategory,
       });
@@ -58,7 +109,7 @@ export default function FoodMapScreen({ navigation }) {
     } finally {
       setIsLoading(false);
     }
-  }, [selectedRadius, selectedCategory]);
+  }, [selectedRadius, selectedCategory, coords]);
 
   useEffect(() => {
     fetchPins();
@@ -79,20 +130,44 @@ export default function FoodMapScreen({ navigation }) {
   };
 
   const rightActions = (
-    <TouchableOpacity
-      style={styles.switchFeedBtn}
-      onPress={() => navigation.navigate('DiscoveryFeed')}
-      activeOpacity={0.8}
-    >
-      <MaterialCommunityIcons name="view-list" size={18} color={COLORS.primary} />
-      <Text style={styles.switchFeedBtnText}>List View</Text>
-    </TouchableOpacity>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <TouchableOpacity
+        style={[styles.gpsActionBtn, isUsingGps && styles.gpsActionBtnActive]}
+        onPress={handleLocateMe}
+        disabled={isLocating}
+        activeOpacity={0.8}
+      >
+        {isLocating ? (
+          <ActivityIndicator size="small" color={isUsingGps ? '#FFF' : COLORS.primary} />
+        ) : (
+          <>
+            <MaterialCommunityIcons
+              name={isUsingGps ? 'crosshairs-gps' : 'crosshairs'}
+              size={16}
+              color={isUsingGps ? '#FFF' : COLORS.primary}
+            />
+            <Text style={[styles.gpsActionText, isUsingGps && styles.gpsActionTextActive]}>
+              {isUsingGps ? 'GPS' : 'Locate'}
+            </Text>
+          </>
+        )}
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.switchFeedBtn}
+        onPress={() => navigation.navigate('DiscoveryFeed')}
+        activeOpacity={0.8}
+      >
+        <MaterialCommunityIcons name="view-list" size={18} color={COLORS.primary} />
+        <Text style={styles.switchFeedBtnText}>List</Text>
+      </TouchableOpacity>
+    </View>
   );
 
   return (
     <ScreenLayout
       title="Surplus Food Map"
-      subtitle={`${pins.length} donation${pins.length === 1 ? '' : 's'} within ${selectedRadius} km`}
+      subtitle={`${pins.length} donation${pins.length === 1 ? '' : 's'} within ${selectedRadius} km • ${locationName}`}
       onBack={() => navigation.goBack()}
       rightActions={rightActions}
       scrollable={false}
@@ -748,5 +823,28 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.surface,
+  },
+  gpsActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.surface,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: SIZES.radiusSm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  gpsActionBtnActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  gpsActionText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  gpsActionTextActive: {
+    color: '#FFFFFF',
   },
 });

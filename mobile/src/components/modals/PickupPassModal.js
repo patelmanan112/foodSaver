@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,8 +8,10 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SIZES } from '../../constants/theme';
+import { hapticSuccess, hapticImpact } from '../../utils/haptics';
 
 export default function PickupPassModal({
   visible,
@@ -18,7 +20,20 @@ export default function PickupPassModal({
   isLoading,
   onClose,
 }) {
+  const [copied, setCopied] = useState(false);
+
   if (!listing) return null;
+
+  const codeToCopy = pickupPass?.pickupCode || listing.pickupCode || '';
+
+  const handleCopy = async () => {
+    if (!codeToCopy) return;
+    hapticImpact('light');
+    await Clipboard.setStringAsync(codeToCopy);
+    setCopied(true);
+    hapticSuccess();
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   return (
     <Modal
@@ -65,13 +80,27 @@ export default function PickupPassModal({
                 )}
               </View>
 
-              {/* High Contrast Verification PIN */}
-              <View style={styles.pinBadgeContainer}>
-                <Text style={styles.pinBadgeLabel}>VERIFICATION PIN</Text>
+              {/* High Contrast Verification PIN with One-Tap Copy */}
+              <TouchableOpacity
+                style={styles.pinBadgeContainer}
+                onPress={handleCopy}
+                activeOpacity={0.8}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <Text style={styles.pinBadgeLabel}>VERIFICATION PIN</Text>
+                  <MaterialCommunityIcons
+                    name={copied ? 'check-bold' : 'content-copy'}
+                    size={14}
+                    color={COLORS.primary}
+                  />
+                </View>
                 <Text style={styles.pinBadgeValue}>
-                  {pickupPass?.pickupCode || listing.pickupCode || 'FS-PENDING'}
+                  {codeToCopy || 'FS-PENDING'}
                 </Text>
-              </View>
+                <Text style={styles.tapToCopyNotice}>
+                  {copied ? '✓ Copied to clipboard!' : 'Tap PIN to copy'}
+                </Text>
+              </TouchableOpacity>
 
               {/* Listing Details Preview */}
               <View style={styles.listingSummaryBox}>
@@ -199,6 +228,12 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: COLORS.primary,
     letterSpacing: 3,
+    marginTop: 2,
+  },
+  tapToCopyNotice: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.primaryDark,
     marginTop: 2,
   },
   listingSummaryBox: {

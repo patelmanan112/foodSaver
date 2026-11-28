@@ -17,6 +17,7 @@ import ScreenLayout from '../../components/layout/ScreenLayout';
 import FoodCard from '../../components/food/FoodCard';
 import PickupVerificationModal from '../../components/modals/PickupVerificationModal';
 import SuccessModal from '../../components/modals/SuccessModal';
+import { hapticSuccess, hapticError } from '../../utils/haptics';
 
 const STATUS_FILTERS = [
   { id: '', label: 'All' },
@@ -94,10 +95,12 @@ export default function MyListingsScreen({ route, navigation }) {
         setVerifyModalVisible(false);
         setSuccessMessage(response.data.message || 'Pickup verified successfully! Meals credited to your account.');
         setSuccessModalVisible(true);
+        hapticSuccess();
         fetchListings(false);
       }
     } catch (error) {
       console.error('Verify Pickup Error:', error);
+      hapticError();
       const errMsg = error.response?.data?.message || 'Pickup verification failed. Please check the PIN and try again.';
       if (Platform.OS === 'web') alert(`Verification Failed:\n\n${errMsg}`);
       else Alert.alert('Verification Failed', errMsg);

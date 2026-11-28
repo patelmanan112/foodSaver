@@ -17,6 +17,7 @@ import SafetyTimerPicker from '../../components/forms/SafetyTimerPicker';
 import AllergenPicker from '../../components/forms/AllergenPicker';
 import FoodSafetyDeclaration from '../../components/forms/FoodSafetyDeclaration';
 import SuccessModal from '../../components/modals/SuccessModal';
+import { hapticSuccess, hapticError } from '../../utils/haptics';
 
 const CATEGORIES = [
   { id: 'veg', label: 'Vegetarian', icon: 'circle', color: '#248B45' },
@@ -129,6 +130,7 @@ export default function AddFoodScreen({ navigation }) {
         const titleRes = foodName.trim();
         setPostedTitle(titleRes);
         setSuccessModalVisible(true);
+        hapticSuccess();
 
         // Reset fields
         setFoodName('');
@@ -149,6 +151,7 @@ export default function AddFoodScreen({ navigation }) {
       }
     } catch (error) {
       console.error('Create Food Listing Error:', error);
+      hapticError();
       const serverMsg =
         error.response?.data?.message ||
         'Failed to create food listing. Please check connection and try again.';

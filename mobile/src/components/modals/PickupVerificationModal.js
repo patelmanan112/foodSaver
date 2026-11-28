@@ -8,8 +8,10 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SIZES } from '../../constants/theme';
+import { hapticSuccess, hapticImpact } from '../../utils/haptics';
 
 export default function PickupVerificationModal({
   visible,
@@ -21,6 +23,20 @@ export default function PickupVerificationModal({
   onClose,
 }) {
   if (!listing) return null;
+
+  const handlePasteFromClipboard = async () => {
+    try {
+      hapticImpact('light');
+      const text = await Clipboard.getStringAsync();
+      if (text && text.trim()) {
+        const cleaned = text.trim().toUpperCase();
+        setInputCode(cleaned);
+        hapticSuccess();
+      }
+    } catch (e) {
+      console.warn('Clipboard read error:', e);
+    }
+  };
 
   return (
     <Modal
@@ -66,6 +82,15 @@ export default function PickupVerificationModal({
             maxLength={10}
             textAlign="center"
           />
+
+          <TouchableOpacity
+            style={styles.pasteBtn}
+            onPress={handlePasteFromClipboard}
+            activeOpacity={0.7}
+          >
+            <MaterialCommunityIcons name="content-paste" size={14} color={COLORS.primary} />
+            <Text style={styles.pasteBtnText}>Paste PIN from Clipboard</Text>
+          </TouchableOpacity>
 
           <View style={styles.modalActionsRow}>
             <TouchableOpacity
@@ -184,7 +209,22 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 4,
     color: COLORS.text,
+    marginBottom: 6,
+  },
+  pasteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    alignSelf: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
     marginBottom: 16,
+  },
+  pasteBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   modalActionsRow: {
     flexDirection: 'row',

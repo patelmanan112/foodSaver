@@ -7,13 +7,17 @@ import {
   StyleSheet,
   FlatList,
   ActivityIndicator,
+  Platform,
+  Alert,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import * as Location from 'expo-location';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SIZES } from '../../constants/theme';
 import ngoApi from '../../services/ngoApi';
 import ScreenLayout from '../../components/layout/ScreenLayout';
 import FoodCard from '../../components/food/FoodCard';
+import { hapticSuccess, hapticImpact } from '../../utils/haptics';
 
 const DIETARY_FILTERS = [
   { id: 'all', label: 'All Foods' },
@@ -39,15 +43,65 @@ export default function FoodDiscoveryScreen({ navigation }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
 
+  // GPS Location Filter State
+  const [userCoords, setUserCoords] = useState(null);
+  const [isNearMeActive, setIsNearMeActive] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+
+  const handleToggleNearMe = async () => {
+    if (isNearMeActive) {
+      setIsNearMeActive(false);
+      setUserCoords(null);
+      hapticImpact('light');
+      return;
+    }
+
+    try {
+      hapticImpact('light');
+      setIsLocating(true);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        const msg = 'Location permission is required to sort surplus donations by distance.';
+        if (Platform.OS === 'web') alert(msg);
+        else Alert.alert('Permission Denied', msg);
+        setIsLocating(false);
+        return;
+      }
+
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      setUserCoords({
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+      });
+      setIsNearMeActive(true);
+      hapticSuccess();
+    } catch (err) {
+      console.warn('GPS discovery error:', err);
+    } finally {
+      setIsLocating(false);
+    }
+  };
+
   const fetchAvailableFood = useCallback(
     async (showLoading = true) => {
       if (showLoading) setIsLoading(true);
       try {
-        const response = await ngoApi.getAvailableFood({
+        const queryParams = {
           search: search.trim(),
           category: selectedCategory,
           storageCondition: selectedStorage,
-        });
+        };
+
+        if (isNearMeActive && userCoords) {
+          queryParams.latitude = userCoords.latitude;
+          queryParams.longitude = userCoords.longitude;
+          queryParams.radiusKm = 30;
+        }
+
+        const response = await ngoApi.getAvailableFood(queryParams);
 
         if (response.data && response.data.status === 'success') {
           setListings(response.data.data.listings || []);
@@ -60,7 +114,7 @@ export default function FoodDiscoveryScreen({ navigation }) {
         setIsRefreshing(false);
       }
     },
-    [search, selectedCategory, selectedStorage]
+    [search, selectedCategory, selectedStorage, isNearMeActive, userCoords]
   );
 
   useFocusEffect(
@@ -80,14 +134,38 @@ export default function FoodDiscoveryScreen({ navigation }) {
       subtitle={`${totalCount} available donation${totalCount === 1 ? '' : 's'}`}
       scrollable={false}
       rightActions={
-        <TouchableOpacity
-          style={styles.mapToggleBtn}
-          onPress={() => navigation.navigate('FoodMap')}
-          activeOpacity={0.8}
-        >
-          <MaterialCommunityIcons name="map-marker-radius" size={16} color="#FFFFFF" />
-          <Text style={styles.mapToggleBtnText}>Live Map</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <TouchableOpacity
+            style={[styles.nearMeBtn, isNearMeActive && styles.nearMeBtnActive]}
+            onPress={handleToggleNearMe}
+            disabled={isLocating}
+            activeOpacity={0.8}
+          >
+            {isLocating ? (
+              <ActivityIndicator size="small" color={isNearMeActive ? '#FFF' : COLORS.primary} />
+            ) : (
+              <>
+                <MaterialCommunityIcons
+                  name={isNearMeActive ? 'crosshairs-gps' : 'crosshairs'}
+                  size={15}
+                  color={isNearMeActive ? '#FFF' : COLORS.primary}
+                />
+                <Text style={[styles.nearMeBtnText, isNearMeActive && styles.nearMeBtnTextActive]}>
+                  {isNearMeActive ? 'Near Me' : 'Near Me'}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.mapToggleBtn}
+            onPress={() => navigation.navigate('FoodMap')}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons name="map-marker-radius" size={15} color="#FFFFFF" />
+            <Text style={styles.mapToggleBtnText}>Map</Text>
+          </TouchableOpacity>
+        </View>
       }
     >
       {/* Search Bar */}
@@ -358,6 +436,28 @@ const styles = StyleSheet.create({
   claimNowBtnText: {
     fontSize: 12,
     fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  nearMeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.surface,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: SIZES.radiusSm,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  nearMeBtnActive: {
+    backgroundColor: COLORS.primary,
+  },
+  nearMeBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  nearMeBtnTextActive: {
     color: '#FFFFFF',
   },
 });

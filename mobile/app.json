@@ -6,7 +6,9 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
     "splash": {
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#248B45"
     },
@@ -15,10 +17,20 @@
     },
     "android": {
       "package": "com.foodsaver.app",
-      "backgroundColor": "#248B45"
+      "backgroundColor": "#248B45",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#248B45"
+      }
     },
     "web": {
+      "favicon": "./assets/favicon.png",
       "bundler": "metro"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c2b9981e-8d21-460f-8e7f-712295c6374a"
+      }
     }
   }
 }

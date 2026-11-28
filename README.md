@@ -6,6 +6,16 @@ FoodSaver is a full-stack surplus food donation platform connecting commercial k
 
 ---
 
+## 🔗 Quick Links & Deployments
+
+| Resource | Link |
+| :--- | :--- |
+| 🚀 **Live Backend API (Render)** | [https://foodsaver-i6db.onrender.com/](https://foodsaver-i6db.onrender.com/) *(Health: `/api/health`)* |
+| 📱 **Android APK Download** | [Download FoodSaver APK](https://drive.google.com/file/d/1563lBueOGrimnGoCE0VnSCmBMnD6vj3-/) |
+| 🎥 **Project Walkthrough & Demo Video** | [Watch Demo Video](https://drive.google.com/file/d/1ZT9eqS0qGIRbQIeDXnrl_sF-V60Gw53V/view?usp=sharing) |
+
+---
+
 ## 🌟 Key Highlights
 
 - **Multi-Role RBAC:** Dedicated dashboards and workflows for **Restaurants**, **NGOs**, and **Super Admins**.

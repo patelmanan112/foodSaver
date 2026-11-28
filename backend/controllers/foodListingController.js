@@ -921,15 +921,12 @@ const verifyPickupHandshake = async (req, res, next) => {
     }
 
     const now = new Date();
-
-    // 4. Atomic Transition to Completed
-    listing.status = 'completed';
-    listing.pickedUpAt = now;
-    await listing.save();
-
-    // 5. Calculate and credit meals
     const mealsCount =
       listing.quantityUnit === 'kg' ? Math.round(listing.quantity * 2) : Number(listing.quantity);
+
+    // 4. Atomic Transition and Credit Updates
+    listing.status = 'completed';
+    listing.pickedUpAt = now;
 
     // Credit Restaurant
     restaurant.totalMealsDonated = (restaurant.totalMealsDonated || 0) + mealsCount;
@@ -952,26 +949,52 @@ const verifyPickupHandshake = async (req, res, next) => {
         description: 'Donated over 200 surplus meals.',
       });
     }
-    await restaurant.save();
 
     // Credit NGO
+    let ngo = null;
     if (listing.claimedBy) {
-      const ngo = await NGO.findById(listing.claimedBy);
+      ngo = await NGO.findById(listing.claimedBy);
       if (ngo) {
         ngo.totalMealsDistributed = (ngo.totalMealsDistributed || 0) + mealsCount;
-        await ngo.save();
-
-        // Dispatch async in-app notification to NGO (Phase 11)
-        if (ngo.userId) {
-          Notification.create({
-            recipientUserId: ngo.userId,
-            title: 'Pickup Confirmed! 🎉',
-            message: `Handshake verified with ${restaurant.restaurantName}. ${mealsCount} meals safely received!`,
-            type: 'pickup_verified',
-            relatedListingId: listing._id,
-          }).catch((e) => console.error('Notification dispatch error:', e));
-        }
       }
+    }
+
+    // Persist with Mongoose session transaction if replica set supports it, with graceful fallback
+    let session = null;
+    try {
+      session = await mongoose.startSession();
+      session.startTransaction();
+      await listing.save({ session });
+      await restaurant.save({ session });
+      if (ngo) await ngo.save({ session });
+      await session.commitTransaction();
+    } catch (txErr) {
+      if (session && session.inTransaction && session.inTransaction()) {
+        await session.abortTransaction();
+      }
+      // If transactions are not supported (e.g. standalone Mongo dev instance), execute sequential save
+      if (txErr.message && txErr.message.includes('Transactions are not supported')) {
+        await listing.save();
+        await restaurant.save();
+        if (ngo) await ngo.save();
+      } else {
+        throw txErr;
+      }
+    } finally {
+      if (session) {
+        session.endSession();
+      }
+    }
+
+    // Dispatch async in-app notification to NGO (Phase 11)
+    if (ngo?.userId) {
+      Notification.create({
+        recipientUserId: ngo.userId,
+        title: 'Pickup Confirmed! 🎉',
+        message: `Handshake verified with ${restaurant.restaurantName}. ${mealsCount} meals safely received!`,
+        type: 'pickup_verified',
+        relatedListingId: listing._id,
+      }).catch((e) => console.error('Notification dispatch error:', e));
     }
 
     res.status(200).json({

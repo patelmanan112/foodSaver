@@ -69,7 +69,17 @@ const updateMyProfile = async (req, res, next) => {
     if (city) restaurant.city = city.trim();
     if (state) restaurant.state = state.trim();
     if (postalCode) restaurant.postalCode = postalCode.trim();
-    if (operationalHours) restaurant.operationalHours = operationalHours;
+    if (operationalHours) {
+      if (typeof operationalHours === 'string' && operationalHours.includes('-')) {
+        const parts = operationalHours.split('-');
+        restaurant.operationalHours = {
+          openTime: parts[0]?.trim() || '09:00',
+          closeTime: parts[1]?.trim() || '23:00',
+        };
+      } else if (typeof operationalHours === 'object') {
+        restaurant.operationalHours = operationalHours;
+      }
+    }
     if (restaurantImage !== undefined) restaurant.restaurantImage = restaurantImage;
 
     await restaurant.save();

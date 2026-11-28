@@ -15,6 +15,18 @@ import ScreenLayout from '../../components/layout/ScreenLayout';
 import ClaimModal from '../../components/modals/ClaimModal';
 import SuccessModal from '../../components/modals/SuccessModal';
 import ngoApi from '../../services/ngoApi';
+import { hapticSuccess, hapticError } from '../../utils/haptics';
+
+const formatOperationalHours = (hours) => {
+  if (!hours) return '10:00 AM - 11:00 PM';
+  if (typeof hours === 'string') return hours;
+  if (typeof hours === 'object') {
+    const open = hours.openTime || '09:00';
+    const close = hours.closeTime || '23:00';
+    return `${open} - ${close}`;
+  }
+  return '10:00 AM - 11:00 PM';
+};
 
 export default function FoodDetailScreen({ route, navigation }) {
   const { listingId } = route.params || {};
@@ -62,9 +74,11 @@ export default function FoodDetailScreen({ route, navigation }) {
       if (response.data && response.data.status === 'success') {
         setIsModalVisible(false);
         setShowSuccessModal(true);
+        hapticSuccess();
       }
     } catch (error) {
       console.error('Claim Error:', error);
+      hapticError();
       const errMsg =
         error.response?.data?.message ||
         'Could not claim this food listing. It may have already been claimed or expired.';
@@ -283,7 +297,7 @@ export default function FoodDetailScreen({ route, navigation }) {
         <View style={styles.hoursRow}>
           <MaterialCommunityIcons name="clock-time-four-outline" size={16} color={COLORS.textSecondary} />
           <Text style={styles.contactItemText}>
-            Operating Hours: {listing.restaurantId?.operationalHours || '10:00 AM - 11:00 PM'}
+            Operating Hours: {formatOperationalHours(listing.restaurantId?.operationalHours)}
           </Text>
         </View>
       </View>

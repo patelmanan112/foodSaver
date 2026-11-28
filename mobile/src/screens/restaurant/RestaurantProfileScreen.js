@@ -6,16 +6,27 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
   StatusBar,
   ActivityIndicator,
   Alert,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AuthContext } from '../../context/AuthContext';
 import { COLORS, SIZES } from '../../constants/theme';
 import foodApi from '../../services/foodApi';
+
+const formatOperationalHours = (hours) => {
+  if (!hours) return '10:00 AM - 11:00 PM';
+  if (typeof hours === 'string') return hours;
+  if (typeof hours === 'object') {
+    const open = hours.openTime || '09:00';
+    const close = hours.closeTime || '23:00';
+    return `${open} - ${close}`;
+  }
+  return '10:00 AM - 11:00 PM';
+};
 
 export default function RestaurantProfileScreen() {
   const { user, logout } = useContext(AuthContext);
@@ -49,7 +60,7 @@ export default function RestaurantProfileScreen() {
         setCity(rest.city || '');
         setState(rest.state || '');
         setPostalCode(rest.postalCode || '');
-        setOperationalHours(rest.operationalHours || '');
+        setOperationalHours(formatOperationalHours(rest.operationalHours));
       }
     } catch (error) {
       console.error('Fetch Profile Error:', error);
@@ -285,7 +296,7 @@ export default function RestaurantProfileScreen() {
               onChangeText={setOperationalHours}
             />
           ) : (
-            <Text style={styles.fieldValue}>{restaurantData?.operationalHours || '10:00 AM - 11:00 PM'}</Text>
+            <Text style={styles.fieldValue}>{formatOperationalHours(restaurantData?.operationalHours)}</Text>
           )}
         </View>
 
